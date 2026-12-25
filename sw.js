@@ -1,5 +1,5 @@
 
-const cacheName='practice-book-c396c665798a',files=['./','./index.html','./data.bin','./icon.png','./icon.svg','./app.webmanifest'];
+const cacheName='practice-book-14655d6221ff',files=['./','./index.html','./data.bin','./icon.png','./icon.svg','./app.webmanifest','./focus.html','./focus.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(cacheName);
  await Promise.all(files.map(async path=>{const r=await fetch(path,{cache:'reload'});if(!r.ok)throw Error();await c.put(path,r)}));

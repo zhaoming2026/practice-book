@@ -73,7 +73,8 @@ const art=`<svg class="art" viewBox="0 0 196 150" fill="none" aria-hidden="true"
 const scope='practice.v1.yn5.', sk=scope+'study', kk=scope+'unlock';
 let bank,Q,all,groups,num,st,view='home',list,run,draft='',answer='',result='',notice='',timer,edit,boardStart,frag='',canSave=true;
 function say(text){let el=$('#toast');el.textContent=text;el.className='show';clearTimeout(timer);timer=setTimeout(()=>el.className='',2600)}
-function save(){try{localStorage.setItem(sk,JSON.stringify(st));canSave=true}catch{canSave=false;say('浏览器无法保存记录，请及时导出备份')}}
+let oldUnreadable=false;
+function save(){if(oldUnreadable){say("旧记录无法读取，未覆盖原记录。请导出备份");return}try{localStorage.setItem(sk,JSON.stringify(st));canSave=true}catch{canSave=false;say('浏览器无法保存记录，请及时导出备份')}}
 function statusText(){return canSave?'进度仅保存在此浏览器':'本次进度未保存，请导出备份'}
 function popup(title,content){box.innerHTML=`<div class="spread"><h2>${title}</h2>${icon('close','X','关闭')}</div><div class="spaced">${content}</div>`;if(!box.open)box.showModal();box.scrollTop=0}
 function header(title='',right=''){
@@ -100,12 +101,12 @@ function human(i,a){return Q[i].t===2?(a==='A'?'正确':'错误'):a.split('').jo
 function init(data){
  bank=data;Q=data.questions;all=Q.map((_,i)=>i);groups=label.map((_,t)=>all.filter(i=>Q[i].t===t));num=[];groups.forEach(g=>g.forEach((i,k)=>num[i]=k+1));
  st=defaultState();
- try{let raw=localStorage.getItem(sk);if(raw){let d=JSON.parse(raw);if(validate(d))st=d;else throw Error('旧记录格式不兼容')}}catch{canSave=false}
+ try{let raw=localStorage.getItem(sk);if(raw){let d=JSON.parse(raw);if(validate(d))st=d;else throw Error('旧记录格式不兼容')}}catch{oldUnreadable=true;canSave=false}
  home();if(!canSave)say('旧记录不可用，请检查浏览器存储或导入备份')
 }
 function home(){
  view='home';list=null;run=null;const t=st.current,id=st.pos[t],done=Object.keys(st.h).length;
- root.innerHTML=header('',icon('search','Search','搜索题库')+icon('settings','Settings2','设置与备份'))+`<main>
+ root.innerHTML=header('','<a class="link red" style="text-decoration:none;font-size:14px;font-weight:600;margin-right:5px" href="./focus.html">易错专项</a>'+icon('search','Search','搜索题库')+icon('settings','Settings2','设置与备份'))+`<main>
  <section class="card hero">${art}<div class="over">去重题库 · 共 ${fmt(Q.length)} 题</div>
  <h1>${esc(bank.title)}</h1>
  <div class="info"><div class="spread"><div><small>已答 </small><strong class="num">${fmt(done)}</strong><small> / ${fmt(Q.length)}</small></div><b class="red thin">${(100*done/Q.length).toFixed(1)}%</b></div>${track(done,Q.length)}</div>
@@ -307,7 +308,7 @@ function dispatch(op){
  case 'sizeSet':st.size=n;save();if(view==='quiz')quiz();else settings();break;
  case 'backup':backup();break;
  case 'import':$('#restore').click();break;
- case 'confirmImport':st=pending;save();home();say('学习记录已恢复');break;
+ case 'confirmImport':oldUnreadable=false;st=pending;save();home();say('学习记录已恢复');break;
  case 'lock':popup('锁定题库',`<div class="stack"><p>记录将保留。请先确认你已保存专属二维码或完整链接，锁定后需要重新解锁。</p>${btn('doLock','确认锁定','btn primary')}${btn('close','取消','btn')}</div>`);break;
  case 'doLock':try{localStorage.removeItem(kk)}catch{}location.replace(location.href.split('#')[0]);location.reload();break;
  }
@@ -343,6 +344,14 @@ function boot(){
  if(!key)try{key=localStorage.getItem(kk)||''}catch{}
  unlock(key);if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.addEventListener('storage',e=>{
+ if(e.key===kk&&!e.newValue&&!bundled){location.reload();return}
+ if(e.key!==sk||!e.newValue||!bank)return;
+ try{const incoming=JSON.parse(e.newValue);if(!validate(incoming))return;
+ st=incoming;oldUnreadable=false;if(view==='home'&&!box.open)home();else if(view==='list')updateList();
+ }catch{}
+});
 window.addEventListener('hashchange',()=>{if(location.hash)boot()});
 boot();
 
